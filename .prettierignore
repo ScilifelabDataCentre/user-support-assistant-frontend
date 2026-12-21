@@ -1,0 +1,11 @@
+.output/
+.wxt/
+node_modules/
+package-lock.json
+.config/
+.github/
+*.md
+# Files from the SciLifeLab Data Centre template
+*.cff
+docs/
+instructions/

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Edge Assistant settings</title>
+    <meta name="manifest.open_in_tab" content="true" />
+    <link rel="stylesheet" href="../../styles/common.css" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Edge Assistant settings</h1>
+
+      <form id="settings">
+        <label for="backend-url">Assistant backend URL</label>
+        <input id="backend-url" type="url" required spellcheck="false" />
+        <p id="url-message" class="status" role="status"></p>
+        <div class="row">
+          <button id="use-default" type="button">Use dev server</button>
+          <button id="use-local" type="button">Use local (127.0.0.1:8000)</button>
+          <span class="spacer"></span>
+          <button id="test" type="button">Test connection</button>
+          <button id="save" class="primary" type="submit" aria-live="polite">Save</button>
+        </div>
+        <p id="test-result" class="status" role="status"></p>
+      </form>
+    </main>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

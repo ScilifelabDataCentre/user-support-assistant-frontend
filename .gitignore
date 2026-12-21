@@ -1,2 +1,8 @@
 node_modules/
 .lycheecache
+
+# WXT
+.output/
+.wxt/
+web-ext.config.ts
+stats.html

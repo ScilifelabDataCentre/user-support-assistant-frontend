@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Edge Assistant</title>
+    <meta name="manifest.default_title" content="Edge Assistant" />
+    <link rel="stylesheet" href="../../styles/common.css" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <h1>Edge Assistant</h1>
+      <button id="open-options" class="link" type="button">Settings</button>
+    </header>
+
+    <section id="permission-banner" class="banner warning" hidden>
+      <p>The assistant needs access to Edge and to the assistant backend.</p>
+      <button id="grant-access" type="button">Grant access</button>
+    </section>
+
+    <main>
+      <section class="card" aria-labelledby="email-heading">
+        <h2 id="email-heading">Email</h2>
+        <p id="page-status" class="status" role="status"></p>
+        <dl id="email-meta" class="meta" hidden>
+          <dt>Ticket</dt>
+          <dd id="meta-ticket"></dd>
+          <dt>From</dt>
+          <dd id="meta-sender"></dd>
+          <dt>Date</dt>
+          <dd id="meta-date"></dd>
+        </dl>
+        <div id="newer-email" class="banner info" hidden>
+          <p id="newer-email-text"></p>
+          <button id="load-newer" type="button">Load it</button>
+        </div>
+        <label for="question" class="visually-hidden">Email text to send</label>
+        <textarea
+          id="question"
+          rows="12"
+          spellcheck="false"
+          placeholder="Expand the latest email in Edge, or paste an email here."
+        ></textarea>
+        <div class="row">
+          <span id="char-count" class="hint"></span>
+          <span class="spacer"></span>
+          <button id="reload-email" type="button" title="Read the latest email from Edge again">
+            Reload from Edge
+          </button>
+          <button id="send" class="primary" type="button">Send</button>
+          <button id="stop" type="button" hidden>Stop</button>
+        </div>
+      </section>
+
+      <section id="answer-section" class="card" aria-labelledby="answer-heading" hidden>
+        <div class="row">
+          <h2 id="answer-heading">Suggested answer</h2>
+          <span id="answer-ticket" class="hint"></span>
+          <span class="spacer"></span>
+          <button id="copy" type="button" title="Copy the answer, without its sources" hidden>
+            Copy
+          </button>
+        </div>
+        <div id="answer" class="answer" aria-live="polite" aria-busy="false"></div>
+        <section id="answer-sources" class="sources" aria-labelledby="sources-heading" hidden>
+          <h3 id="sources-heading">Sources</h3>
+          <div id="answer-sources-list" class="answer"></div>
+        </section>
+        <p id="answer-status" class="status" role="status"></p>
+        <p id="answer-error" class="banner error" role="alert" hidden></p>
+
+        <div id="feedback" class="feedback" hidden>
+          <div class="row">
+            <span>Was this answer helpful?</span>
+            <button id="rate-up" class="rating" type="button" aria-pressed="false" title="Helpful">
+              👍
+            </button>
+            <button
+              id="rate-down"
+              class="rating"
+              type="button"
+              aria-pressed="false"
+              title="Not helpful"
+            >
+              👎
+            </button>
+            <span id="rating-status" class="hint" role="status"></span>
+          </div>
+          <label for="feedback-comment" class="hint">Comment (optional)</label>
+          <textarea id="feedback-comment" rows="3"></textarea>
+          <div class="row">
+            <span id="comment-status" class="hint" role="status"></span>
+            <span class="spacer"></span>
+            <button id="save-comment" type="button" disabled>Save comment</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

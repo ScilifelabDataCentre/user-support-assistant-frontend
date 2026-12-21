@@ -1,0 +1,68 @@
+main {
+  max-width: 640px;
+  margin: 32px auto;
+  padding: 0 16px;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+#url-message,
+#test-result {
+  font-size: 13px;
+  margin: 0;
+}
+
+/* Whether the URL is saved: a dot in the colour of the state, then the text. */
+#url-message {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-height: 1.4em;
+}
+
+#url-message::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: background 0.2s;
+}
+
+#url-message[data-state='saved']::before {
+  background: var(--accent);
+}
+
+#url-message[data-state='unsaved']::before {
+  background: #e0a100;
+}
+
+#url-message[data-state='problem'] {
+  color: var(--error-text);
+}
+
+#url-message[data-state='problem']::before {
+  background: currentcolor;
+}
+
+/* Wide enough for "✓ Saved", so the buttons do not move. */
+#save {
+  min-width: 88px;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+/* Saved: a quiet button, still easy to read. */
+#save:disabled {
+  opacity: 1;
+  background: var(--info-bg);
+  border-color: transparent;
+  color: var(--accent);
+}
