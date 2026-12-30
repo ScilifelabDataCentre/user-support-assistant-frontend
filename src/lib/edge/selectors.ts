@@ -22,7 +22,6 @@ export const SELECTORS = {
   emailRow: '.email-table .email-row',
   sender: '.email-sender',
   date: '.email-date',
-  expandedContent: '.email-message-content',
   body: '.email-message-content .body-container',
   addressInfoField: '.email-message-content .address-info-field',
 } as const;

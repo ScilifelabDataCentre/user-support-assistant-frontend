@@ -1,5 +1,5 @@
 /**
- * Content script on the Edge pages: reads the latest email of the open ticket and
+ * Content script on the Edge pages: reads the expanded email of the open ticket and
  * tells the side panel. It only reads the page; it never changes anything in Edge.
  *
  * Edge is a single-page app: opening another ticket changes the URL hash and
@@ -11,14 +11,17 @@ import { defineContentScript } from 'wxt/utils/define-content-script';
 
 import { EDGE_MATCH } from '@/lib/constants';
 import { makeEmailId } from '@/lib/edge/email-id';
-import { readEdgePage } from '@/lib/edge/extract';
+import { ExpandedEmails, readEdgePage } from '@/lib/edge/extract';
 import { EDGE_STATE_CHANGED, isGetEdgeState, type EdgeState } from '@/lib/messages';
 
 /** Read the page this long after it starts changing. */
 const UPDATE_DELAY_MS = 300;
 
+/** Which emails are expanded, and in what order the user expanded them. */
+const expandedEmails = new ExpandedEmails();
+
 async function readEdgeState(): Promise<EdgeState> {
-  const page = readEdgePage(document);
+  const page = readEdgePage(document, expandedEmails);
   if (page.status !== 'expanded') return page;
   return { ...page, emailId: await makeEmailId(page.ticketId, page.sender, page.date) };
 }

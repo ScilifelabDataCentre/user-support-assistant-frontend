@@ -29,6 +29,34 @@ export function splitAnswer(answer: string): AnswerParts {
   return { body: answer.slice(0, last.index).trim(), sources: sources || null };
 }
 
+/** An entry of the "Sources:" list. */
+export interface SourceEntry {
+  number: string;
+  /** What it is, in Markdown: the page and its headings, or the ticket. */
+  label: string;
+  /** Its page; null for a ticket. */
+  url: string | null;
+}
+
+/** The entries of the "Sources:" list, one "[n] label: url" or "[n] label" per line;
+ * null if any line is something else. */
+export function parseSources(sources: string): SourceEntry[] | null {
+  const entries: SourceEntry[] = [];
+  for (const line of sources.split('\n')) {
+    if (line.trim() === '') continue;
+    const entry = /^\[(\d+)\]\s+(.+)$/.exec(line.trim());
+    if (!entry) return null;
+    const text = entry[2]!;
+    const linked = /^(.+?):?\s+(https?:\/\/\S+)$/i.exec(text);
+    entries.push({
+      number: entry[1]!,
+      label: linked ? linked[1]! : text,
+      url: linked ? linked[2]! : null,
+    });
+  }
+  return entries.length > 0 ? entries : null;
+}
+
 /**
  * The text Copy puts on the clipboard: the reply without the "Sources:" list, and
  * without its citations of that list (they would point at nothing in an email).

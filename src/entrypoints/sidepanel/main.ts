@@ -1,5 +1,5 @@
 /**
- * Side panel: shows the latest email of the open Edge ticket in an editable box;
+ * Side panel: shows the email expanded in the open Edge ticket in an editable box;
  * Send streams the suggested answer from the backend; 👍 / 👎 and a comment are
  * saved as feedback on that answer.
  *
@@ -23,7 +23,7 @@ import { copyText, splitAnswer } from '@/lib/answer-parts';
 import { MAX_QUESTION_LENGTH } from '@/lib/constants';
 import type { EdgeEmail } from '@/lib/messages';
 import { decideEmailUpdate } from '@/lib/question-box';
-import { renderMarkdown } from '@/lib/render';
+import { renderMarkdown, renderSources } from '@/lib/render';
 import {
   backendUrlSetting,
   missingOrigins,
@@ -104,21 +104,20 @@ let feedback = noFeedback();
 
 // ---------------------------- Step 1: email ----------------------------------
 
-/** One-line hint for what the active tab shows. */
+/** One-line hint for what the active tab shows; empty if there is nothing to say (the
+ * placeholder of the text box says how to start). */
 function pageStatusText(state: TabState): string {
   switch (state.status) {
     case 'not-edge':
-      return 'Open a ticket in Edge to load its latest email.';
+    case 'collapsed':
+    case 'expanded':
+      return '';
     case 'no-script':
       return 'The assistant cannot read this Edge page. Reload it (F5); if that does not help, check that the extension may access edge.sys.kth.se.';
     case 'no-emails':
       return state.ticketId
         ? `${state.ticketId} has no emails yet, or they are still loading.`
-        : 'Open a ticket in Edge to load its latest email.';
-    case 'collapsed':
-      return 'Click the latest (top) email in the Communication section to expand it; it then loads here.';
-    case 'expanded':
-      return '';
+        : '';
   }
 }
 
@@ -138,12 +137,19 @@ function renderEmailInfo(): void {
     ui.metaDate.textContent = loadedEmail.date || '(unknown)';
   }
 
+  renderAnswerTicket();
+
   ui.newerEmail.hidden = offeredEmail === null;
   if (offeredEmail) {
     ui.newerEmailText.textContent =
       `You edited the text. Edge now shows another email: ${offeredEmail.ticketId ?? ''} ` +
       `from ${offeredEmail.sender} (${offeredEmail.date}). Load it? Your edits will be replaced.`;
   }
+}
+
+/** The ticket of the answer: shown only if the email above it is from another ticket. */
+function renderAnswerTicket(): void {
+  ui.answerTicket.hidden = ui.answerTicket.textContent === (loadedEmail?.ticketId ?? '');
 }
 
 function loadEmail(email: EdgeEmail): void {
@@ -200,7 +206,7 @@ function showAnswerFinal(markdown: string): void {
   pendingMarkdown = null;
   const { body, sources } = splitAnswer(markdown);
   ui.answer.replaceChildren(renderMarkdown(body));
-  ui.answerSourcesList.replaceChildren(...(sources ? [renderMarkdown(sources)] : []));
+  ui.answerSourcesList.replaceChildren(...(sources ? [renderSources(sources)] : []));
   ui.answerSources.hidden = sources === null;
 }
 
@@ -231,6 +237,7 @@ async function send(): Promise<void> {
   resetFeedback();
   ui.answerSection.hidden = false;
   ui.answerTicket.textContent = source?.ticketId ?? '';
+  renderAnswerTicket();
   ui.answer.replaceChildren();
   ui.answerSources.hidden = true;
   ui.answerSourcesList.replaceChildren();

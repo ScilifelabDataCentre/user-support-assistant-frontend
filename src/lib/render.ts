@@ -8,6 +8,8 @@
 import DOMPurify from 'dompurify';
 import { marked } from 'marked';
 
+import { parseSources } from './answer-parts';
+
 const SAFE_LINK = /^(https?:|mailto:)/i;
 
 /** Sanitised DOM of the Markdown `markdown`, ready to put in the page. */
@@ -30,4 +32,35 @@ export function renderMarkdown(markdown: string): DocumentFragment {
     link.rel = 'noopener noreferrer';
   }
   return fragment;
+}
+
+/** The "Sources:" list as a list: number, label, and the link on a line of its own.
+ * As plain Markdown if it does not have the backend's usual format. */
+export function renderSources(sources: string): Node {
+  const entries = parseSources(sources);
+  if (!entries) return renderMarkdown(sources);
+  const list = document.createElement('ol');
+  list.className = 'source-list';
+  for (const { number, label, url } of entries) {
+    const item = document.createElement('li');
+    const badge = document.createElement('span');
+    badge.className = 'source-number';
+    badge.textContent = `[${number}]`;
+    const details = document.createElement('div');
+    details.className = 'source-details';
+    details.append(renderMarkdown(label));
+    if (url) {
+      const link = document.createElement('a');
+      link.href = url;
+      link.textContent = url;
+      // The line may be cut off: the whole URL on hover.
+      link.title = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      details.append(link);
+    }
+    item.append(badge, details);
+    list.append(item);
+  }
+  return list;
 }

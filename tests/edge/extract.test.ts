@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { makeEmailId } from '@/lib/edge/email-id';
-import { readEdgePage, readTicketId } from '@/lib/edge/extract';
+import { ExpandedEmails, readEdgePage, readTicketId } from '@/lib/edge/extract';
 
 import {
   LATEST_DATE,
@@ -10,6 +10,19 @@ import {
   TICKET_ID,
   renderEdgePage,
 } from '../fixtures/edge-email-table';
+
+/** Expand the email in row `index`, as Edge does when the user clicks it. */
+function expand(index: number, text: string): void {
+  const row = document.querySelectorAll('.email-row')[index]!;
+  row.querySelector('.email-message-summary')!.outerHTML =
+    `<div class="email-message-content"><p class="body-container">${text}</p></div>`;
+}
+
+function collapse(index: number): void {
+  const row = document.querySelectorAll('.email-row')[index]!;
+  row.querySelector('.email-message-content')!.outerHTML =
+    '<div class="email-message-summary"></div>';
+}
 
 beforeEach(() => {
   document.title = '';
@@ -35,7 +48,7 @@ describe('readEdgePage', () => {
     });
   });
 
-  it('reports a collapsed latest email, with its sender and date', () => {
+  it('reports that every email is collapsed, with the sender and date of the latest', () => {
     renderEdgePage(document, { expanded: false });
     expect(readEdgePage(document)).toEqual({
       status: 'collapsed',
@@ -50,12 +63,36 @@ describe('readEdgePage', () => {
     expect(readEdgePage(document)).toMatchObject({ date: LATEST_DATE });
   });
 
-  it('only reads the latest email: an older one expanded does not count', () => {
+  it('reads an older email when that one is expanded', () => {
     renderEdgePage(document, { expanded: false });
-    const olderRow = document.querySelectorAll('.email-row')[1]!;
-    olderRow.querySelector('.email-message-summary')!.outerHTML =
-      '<div class="email-message-content"><p class="body-container">Older email</p></div>';
-    expect(readEdgePage(document).status).toBe('collapsed');
+    expand(1, 'Older email');
+    expect(readEdgePage(document)).toEqual({
+      status: 'expanded',
+      ticketId: TICKET_ID,
+      sender: 'support@example.org',
+      date: '2024-10-31 17:14',
+      text: 'Older email',
+    });
+  });
+
+  it('reads the email expanded last when several are expanded', () => {
+    const emails = new ExpandedEmails();
+    const read = () => readEdgePage(document, emails);
+    renderEdgePage(document, { expanded: true });
+    expect(read()).toMatchObject({ text: LATEST_TEXT });
+    expand(2, 'Oldest email');
+    expect(read()).toMatchObject({ text: 'Oldest email' });
+    expand(1, 'Older email');
+    expect(read()).toMatchObject({ text: 'Older email' });
+    // Nothing changed, or Edge rendered the list again: still the same email.
+    document.body.innerHTML = String(document.body.innerHTML);
+    expect(read()).toMatchObject({ text: 'Older email' });
+    // Back to the one expanded before it.
+    collapse(1);
+    expect(read()).toMatchObject({ text: 'Oldest email' });
+    collapse(2);
+    collapse(0);
+    expect(read()).toMatchObject({ status: 'collapsed' });
   });
 
   it('reports a page without emails', () => {

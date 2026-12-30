@@ -15,14 +15,13 @@
   --error-text: #9b1c1c;
   --success-bg: #e3f6e8;
   --success-text: #14602f;
-  --radius: 6px;
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
-  font-size: 14px;
+  /* Spacing and sizes: 2, 4, 8, 16, 24 and 32px (12px beside a button's text). */
+  --radius: 8px;
+  --radius-large: 12px;
+  /* Quieter than --border: around cards and buttons, and between parts of a card. */
+  --border-soft: color-mix(in srgb, var(--border) 64%, var(--card));
+  --shadow: 0 1px 2px rgb(0 0 0 / 4%);
+  --fast: 0.12s ease-out;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -47,8 +46,18 @@
   box-sizing: border-box;
 }
 
+/* The font is set here, not on :root: browsers give the body of extension pages a
+ * font of its own (Chrome and Edge: 75% of the size). */
 body {
   margin: 0;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  font-size: 14px;
+  line-height: 20px;
   background: var(--bg);
   color: var(--text);
 }
@@ -61,24 +70,45 @@ h2 {
 
 h1 {
   font-size: 16px;
+  line-height: 24px;
+  letter-spacing: -0.01em;
 }
 
 h2 {
   font-size: 14px;
 }
 
+/* A variant sets --button-bg; hover and press shade it towards the text colour, so
+ * they darken in the light theme and lighten in the dark one. */
 button {
+  --button-bg: var(--card);
+  --hover-shade: 6%;
+  --press-shade: 12%;
   font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  min-height: 32px;
   padding: 4px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius);
-  background: var(--card);
+  background: var(--button-bg);
+  box-shadow: var(--shadow);
   color: var(--text);
+  white-space: nowrap;
   cursor: pointer;
+  transition:
+    background-color var(--fast),
+    border-color var(--fast),
+    color var(--fast);
 }
 
 button:hover:not(:disabled) {
-  border-color: var(--accent);
+  background: color-mix(in srgb, var(--button-bg), var(--text) var(--hover-shade));
+}
+
+button:active:not(:disabled) {
+  background: color-mix(in srgb, var(--button-bg), var(--text) var(--press-shade));
 }
 
 button:disabled {
@@ -87,31 +117,74 @@ button:disabled {
 }
 
 button.primary {
-  background: var(--accent);
-  border-color: var(--accent);
+  --button-bg: var(--accent);
+  --hover-shade: 16%;
+  --press-shade: 32%;
+  border-color: transparent;
   color: var(--accent-text);
 }
 
 button.link {
-  border: none;
-  background: none;
+  --button-bg: transparent;
+  --hover-shade: 8%;
+  --press-shade: 16%;
+  border-color: transparent;
+  box-shadow: none;
   color: var(--accent);
-  padding: 0;
+  padding: 4px 8px;
 }
 
 input,
 textarea {
   font: inherit;
+  line-height: 20px;
   width: 100%;
-  padding: 6px 8px;
+  padding: 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--card);
   color: var(--text);
+  transition: border-color var(--fast);
+}
+
+input {
+  min-height: 32px;
+  padding: 4px 8px;
+}
+
+input:hover,
+textarea:hover {
+  border-color: var(--muted);
 }
 
 textarea {
+  display: block;
   resize: vertical;
+}
+
+/* Keyboard focus on buttons and links; any focus in a text box. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+input:focus,
+textarea:focus {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+/* A raised surface: the side panel's sections, the settings form. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  background: var(--card);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-large);
+  box-shadow: var(--shadow);
 }
 
 .row {
@@ -127,8 +200,10 @@ textarea {
 
 .hint,
 .status {
+  margin: 0;
   color: var(--muted);
   font-size: 12px;
+  line-height: 16px;
 }
 
 .status:empty {
@@ -136,13 +211,13 @@ textarea {
 }
 
 .banner {
-  padding: 8px 10px;
+  padding: 8px 16px;
   border-radius: var(--radius);
   margin: 0;
 }
 
 .banner p {
-  margin: 0 0 6px;
+  margin: 0 0 8px;
 }
 
 .banner.info {
@@ -174,4 +249,10 @@ textarea {
 
 [hidden] {
   display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }

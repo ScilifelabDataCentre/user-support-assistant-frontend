@@ -2,59 +2,90 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--border);
+  padding: 8px 8px 8px 16px;
+  border-bottom: 1px solid var(--border-soft);
   background: var(--card);
 }
 
 #permission-banner {
-  margin: 10px 12px 0;
+  margin: 16px 16px 0;
 }
 
 main {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 10px 12px 16px;
+  gap: 16px;
+  padding: 16px;
 }
 
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-
+/* The loaded email: a quiet tile for each detail, its label above it. Ticket and
+ * date share the first line; the sender, which can be long, has the second. */
 .meta {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 2px 10px;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 8px;
   margin: 0;
-  font-size: 12px;
+}
+
+/* A tile is its label (top half) and its value (bottom half). */
+.meta dt,
+.meta dd {
+  margin: 0;
+  background: var(--bg);
 }
 
 .meta dt {
+  padding: 8px 12px 2px;
+  border-radius: var(--radius) var(--radius) 0 0;
   color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
 }
 
 .meta dd {
-  margin: 0;
+  padding: 0 12px 8px;
+  border-radius: 0 0 var(--radius) var(--radius);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
   overflow-wrap: anywhere;
+}
+
+.meta dt:first-of-type,
+.meta dt:last-of-type {
+  grid-row: 1;
+}
+
+.meta dd:first-of-type,
+.meta dd:last-of-type {
+  grid-row: 2;
+}
+
+.meta dt:nth-of-type(2),
+.meta dd:nth-of-type(2) {
+  grid-column: 1 / -1;
+}
+
+.meta dt:nth-of-type(2) {
+  grid-row: 3;
+  margin-top: 8px;
+}
+
+.meta dd:nth-of-type(2) {
+  grid-row: 4;
 }
 
 #question {
   min-height: 160px;
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
   font-size: 12px;
+  line-height: 16px;
 }
 
 .answer {
   overflow-wrap: anywhere;
-  font-size: 13.5px;
-  line-height: 1.45;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 .answer:empty {
@@ -73,23 +104,56 @@ main {
   margin-bottom: 0;
 }
 
+.answer code {
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: var(--bg);
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.875em;
+}
+
+/* A code block: long lines scroll, as wrapping would break file trees and commands. */
 .answer pre {
-  white-space: pre-wrap;
+  margin: 16px 0;
+  padding: 8px 12px;
+  overflow-x: auto;
+  scrollbar-color: var(--border) transparent;
+  scrollbar-width: thin;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  background: var(--bg);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.answer pre code {
+  padding: 0;
+  background: none;
+  font-size: inherit;
 }
 
 .answer a {
+  border-radius: 2px;
   color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.answer a:hover {
+  text-decoration-thickness: 2px;
 }
 
 .sources {
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--bg);
 }
 
 .sources h3 {
-  margin: 0 0 4px;
+  margin: 0 0 8px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
+  line-height: 16px;
   color: var(--muted);
 }
 
@@ -98,20 +162,88 @@ main {
   color: var(--muted);
 }
 
+.source-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.source-list li {
+  display: flex;
+  gap: 8px;
+}
+
+.source-number {
+  flex: none;
+  min-width: 20px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+}
+
+.source-details {
+  flex: 1;
+  min-width: 0;
+  line-height: 20px;
+}
+
+.source-details p {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+}
+
+/* The tile already has the grey of inline code. */
+.source-details code {
+  padding: 0;
+  background: none;
+}
+
+/* The URL on one line, cut off at the end; hover shows it all. */
+.source-details a {
+  display: block;
+  overflow: hidden;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.source-details a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
+
+/* Inside: the line's own box would cut the outline off. */
+.source-details a:focus-visible {
+  outline-offset: -2px;
+}
+
 .feedback {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-soft);
 }
 
 .rating {
   font-size: 16px;
-  padding: 2px 10px;
+  padding: 4px 8px;
 }
 
 .rating[aria-pressed='true'] {
-  background: var(--info-bg);
+  --button-bg: var(--info-bg);
   border-color: var(--accent);
+}
+
+/* In a narrow panel the count wraps, so the buttons stay on one line. */
+#char-count {
+  flex: 1 1 64px;
+}
+
+#char-count + .spacer {
+  display: none;
 }

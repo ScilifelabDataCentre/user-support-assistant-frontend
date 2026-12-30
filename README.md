@@ -6,7 +6,7 @@ A Chrome and Firefox extension that connects the KTH Edge ticketing system (Efec
 
 A support staff member opens a ticket in Edge and the extension's side panel:
 
-1. fills an editable text box with the latest email of the ticket, once the staff member has expanded that email in Edge;
+1. fills an editable text box with an email of the ticket, once the staff member has expanded that email in Edge;
 2. on **Send**, posts the text to the assistant and shows the suggested answer as it is written (streamed);
 3. takes a 👍 / 👎 rating, a comment, or both on the answer.
 
@@ -19,7 +19,7 @@ The extension only reads the Edge page: it never clicks or writes anything in Ed
 ├── src/
 │   ├── entrypoints/            # One folder or file per part of the extension (WXT convention)
 │   │   ├── background.ts       # Opens the side panel from the toolbar button
-│   │   ├── edge.content.ts     # Content script on Edge: reads the latest email
+│   │   ├── edge.content.ts     # Content script on Edge: reads the expanded email
 │   │   ├── sidepanel/          # Side panel (Chrome side panel, Firefox sidebar)
 │   │   └── options/            # Options page: the backend URL and API key
 │   ├── lib/
@@ -69,11 +69,11 @@ npm run build:firefox  # .output/firefox-mv3/
 ## Using the extension
 
 1. Open a ticket in Edge and click the extension's toolbar button to open the side panel.
-2. In the ticket's **Communication** section, click the top (latest) email to expand it. Its full text, which quotes the earlier emails, appears in the side panel.
+2. In the ticket's **Communication** section, click an email to expand it (usually the top one, the latest). Its full text, which quotes the emails before it, appears in the side panel. If several emails are expanded, the panel shows the one expanded last.
 3. Edit the text if needed and click **Send**. The answer appears as it is written; when it is complete, its sources are listed and links open in a new tab.
 4. Rate the answer with 👍 or 👎, add a comment, or both. They are saved apart: a rating at once, a comment when you click **Save comment**. You can change them later; click the chosen rating again to take it back.
 
-Opening another ticket loads its latest email, unless you have edited the text in the box: then the panel offers the new email instead of overwriting your edits.
+Expanding another email, in this ticket or another one, loads it, unless you have edited the text in the box: then the panel offers the new email instead of overwriting your edits.
 
 The backend is only reachable from the UU/SciLifeLab network or VPN.
 
@@ -96,7 +96,7 @@ CI runs all of these and both builds on every pull request (see [`.github/workfl
 
 ## How the Edge page is read
 
-Edge is an AngularJS single-page app. The content script watches the page and reads the first row of the email list (`.email-table .email-row`). Once that row is expanded, the full email is in its `.body-container`. See [ADR 2](docs/architecture/decisions/0002-build-the-browser-extension-with-wxt.md) for the details and the reasons.
+Edge is an AngularJS single-page app. The content script watches the page and reads the rows of the email list (`.email-table .email-row`). Once a row is expanded, the full email is in its `.body-container`. See [ADR 2](docs/architecture/decisions/0002-build-the-browser-extension-with-wxt.md) for the details and the reasons.
 
 When an Efecte upgrade changes the page and extraction stops working, update [`src/lib/edge/selectors.ts`](src/lib/edge/selectors.ts) and the fixture in [`tests/fixtures/edge-email-table.ts`](tests/fixtures/edge-email-table.ts).
 

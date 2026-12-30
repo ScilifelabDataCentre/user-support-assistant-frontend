@@ -1,14 +1,31 @@
 main {
-  max-width: 640px;
+  max-width: 720px;
   margin: 32px auto;
   padding: 0 16px;
 }
 
+h1 {
+  font-size: 24px;
+  line-height: 32px;
+}
+
 form {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
   margin-top: 16px;
+}
+
+form.card {
+  gap: 8px;
+  padding: 24px;
+}
+
+label {
+  font-weight: 500;
+}
+
+/* Each field after the first, and the buttons, start a new group. */
+input + label,
+#url-message {
+  margin-top: 8px;
 }
 
 /* The key box takes the row, beside the Show button. */
@@ -25,15 +42,15 @@ form {
 #url-message,
 #test-result {
   font-size: 13px;
-  margin: 0;
+  line-height: 20px;
 }
 
 /* Whether the URL is saved: a dot in the colour of the state, then the text. */
 #url-message {
   display: flex;
   align-items: baseline;
-  gap: 7px;
-  min-height: 1.4em;
+  gap: 8px;
+  min-height: 20px;
 }
 
 #url-message::before {
@@ -65,15 +82,12 @@ form {
 /* Wide enough for "✓ Saved", so the buttons do not move. */
 #save {
   min-width: 88px;
-  transition:
-    background 0.2s,
-    color 0.2s;
 }
 
 /* Saved: a quiet button, still easy to read. */
 #save:disabled {
   opacity: 1;
-  background: var(--info-bg);
+  --button-bg: var(--info-bg);
   border-color: transparent;
   color: var(--accent);
 }

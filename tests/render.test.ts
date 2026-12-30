@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { renderMarkdown } from '@/lib/render';
+import { renderMarkdown, renderSources } from '@/lib/render';
 
 function render(markdown: string): HTMLElement {
   const container = document.createElement('div');
@@ -35,5 +35,34 @@ describe('renderMarkdown', () => {
     expect(container.querySelector('a')).toBeNull();
     expect(container.textContent).toContain('click');
     expect(container.textContent).toContain('file');
+  });
+});
+
+describe('renderSources', () => {
+  function renderList(sources: string): HTMLElement {
+    const container = document.createElement('div');
+    container.append(renderSources(sources));
+    return container;
+  }
+
+  it('makes a list item of each source, with a safe link', () => {
+    const items = renderList(
+      '[1] Apps > `run.sh`: https://a.org/docs/\n[2] Ticket KTH-INC-1: <img src=x onerror=alert(1)>Hi',
+    ).querySelectorAll('li');
+    expect(items).toHaveLength(2);
+    expect(items[0]!.querySelector('.source-number')!.textContent).toBe('[1]');
+    expect(items[0]!.querySelector('p')!.textContent).toBe('Apps > run.sh');
+    const link = items[0]!.querySelector('a')!;
+    expect(link.textContent).toBe('https://a.org/docs/');
+    expect(link.target).toBe('_blank');
+    expect(link.rel).toBe('noopener noreferrer');
+    expect(items[1]!.querySelector('a, img')).toBeNull();
+    expect(items[1]!.textContent).toContain('Ticket KTH-INC-1: Hi');
+  });
+
+  it('shows a list in another format as Markdown', () => {
+    const container = renderList('- one\n- two');
+    expect(container.querySelector('.source-list')).toBeNull();
+    expect(container.textContent).toContain('one');
   });
 });

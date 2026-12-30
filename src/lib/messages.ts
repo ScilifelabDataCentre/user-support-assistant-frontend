@@ -10,10 +10,10 @@ import type { EdgePage } from './edge/extract';
 
 type ExpandedPage = Extract<EdgePage, { status: 'expanded' }>;
 
-/** What the Edge page shows, with the email_id of an expanded latest email. */
+/** What the Edge page shows, with the email_id of an expanded email. */
 export type EdgeState = Exclude<EdgePage, ExpandedPage> | (ExpandedPage & { emailId: string });
 
-/** The latest email, read in full. */
+/** An expanded email, read in full. */
 export type EdgeEmail = ExpandedPage & { emailId: string };
 
 export const GET_EDGE_STATE = 'edge-assistant/get-state';

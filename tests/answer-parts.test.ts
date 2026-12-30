@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { copyText, splitAnswer } from '@/lib/answer-parts';
+import { copyText, parseSources, splitAnswer } from '@/lib/answer-parts';
 
 const ANSWER = [
   'Yes, you can use your own domain [1].',
@@ -49,6 +49,23 @@ describe('splitAnswer', () => {
 
   it('gives no sources for an empty list', () => {
     expect(splitAnswer('Hi.\n\nSources:\n')).toEqual({ body: 'Hi.', sources: null });
+  });
+});
+
+describe('parseSources', () => {
+  it('reads pages, with their URL, and tickets', () => {
+    expect(
+      parseSources(
+        '[1] Other apps > 3. `start.sh`: https://a.org/docs/#x\n[2] Ticket KTH-INC-1: Re: My app (Shiny)',
+      ),
+    ).toEqual([
+      { number: '1', label: 'Other apps > 3. `start.sh`', url: 'https://a.org/docs/#x' },
+      { number: '2', label: 'Ticket KTH-INC-1: Re: My app (Shiny)', url: null },
+    ]);
+  });
+
+  it('is null for a list in another format', () => {
+    expect(parseSources('[1] A\n- B')).toBeNull();
   });
 });
 
