@@ -15,6 +15,12 @@
       <form id="settings">
         <label for="backend-url">Assistant backend URL</label>
         <input id="backend-url" type="url" required spellcheck="false" />
+        <label for="api-key">Service API key</label>
+        <div class="row">
+          <input id="api-key" type="password" autocomplete="off" spellcheck="false" />
+          <button id="show-key" type="button" aria-pressed="false">Show</button>
+        </div>
+        <p class="hint">The team's key for the assistant, from its admins.</p>
         <p id="url-message" class="status" role="status"></p>
         <div class="row">
           <button id="use-default" type="button">Use dev server</button>

@@ -21,7 +21,7 @@ The extension only reads the Edge page: it never clicks or writes anything in Ed
 │   │   ├── background.ts       # Opens the side panel from the toolbar button
 │   │   ├── edge.content.ts     # Content script on Edge: reads the latest email
 │   │   ├── sidepanel/          # Side panel (Chrome side panel, Firefox sidebar)
-│   │   └── options/            # Options page: the backend URL
+│   │   └── options/            # Options page: the backend URL and API key
 │   ├── lib/
 │   │   ├── api/                # Backend client (every backend call) and SSE parser
 │   │   ├── edge/               # Reading the Edge page; selectors.ts holds every CSS selector
@@ -80,6 +80,8 @@ The backend is only reachable from the UU/SciLifeLab network or VPN.
 ### Settings
 
 The backend URL is set on the options page (**Settings** in the side panel). The default is the dev server, `https://ai-support.scilifelab-2-dev.sys.kth.se`. For a backend running on your own machine, use `http://127.0.0.1:8000`.
+
+The API key is set on the same page: the backend answers questions only with the right key (`SERVICE_API_KEY` of the backend; ask the admins for it). It is kept in the browser's local extension storage, on this computer only. **Test connection** tests the URL and the key in the boxes: it shows whether the backend is reachable and whether it takes the key.
 
 ## Checks
 

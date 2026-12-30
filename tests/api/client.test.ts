@@ -3,15 +3,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ApiError,
   BackendUnreachableError,
+  checkApiKey,
   checkHealth,
   isAbortError,
   sendFeedback,
   streamAnswer,
   type AnswerResponse,
 } from '@/lib/api/client';
-import { UNREACHABLE_MESSAGE } from '@/lib/constants';
+import { API_KEY_MESSAGE, UNREACHABLE_MESSAGE } from '@/lib/constants';
 
 const BASE = 'https://assistant.example.org/';
+const BACKEND = { url: BASE, apiKey: 'team-key' };
 
 const DONE: AnswerResponse = {
   request_id: 42,
@@ -69,7 +71,7 @@ describe('streamAnswer', () => {
     );
     const tokens: string[] = [];
     const result = await streamAnswer(
-      BASE,
+      BACKEND,
       { question: 'Help?', ticket_id: 'KTH-INC-1', email_id: 'abc' },
       { onToken: (text) => tokens.push(text) },
     );
@@ -86,12 +88,28 @@ describe('streamAnswer', () => {
       ticket_id: 'KTH-INC-1',
       email_id: 'abc',
     });
+    expect(init.headers).toMatchObject({ Authorization: 'Bearer team-key' });
+  });
+
+  it('sends no Authorization header when no API key is set', async () => {
+    const fetchMock = mockFetch(jsonResponse(DONE));
+    await streamAnswer({ url: BASE, apiKey: '' }, { question: 'x' });
+    const init = fetchMock.mock.calls[0]![1] as RequestInit;
+    expect(init.headers).not.toHaveProperty('Authorization');
+  });
+
+  it('rejects with a message about the API key on 401', async () => {
+    mockFetch(jsonResponse({ detail: 'Missing or wrong API key' }, 401));
+    await expect(streamAnswer(BACKEND, { question: 'x' })).rejects.toMatchObject({
+      status: 401,
+      message: API_KEY_MESSAGE,
+    });
   });
 
   it('resolves with done alone for a blocked question (no tokens)', async () => {
     mockFetch(streamResponse(sse(['done', { ...DONE, answer: 'I cannot help with that.' }])));
     const onToken = vi.fn();
-    const result = await streamAnswer(BASE, { question: 'x' }, { onToken });
+    const result = await streamAnswer(BACKEND, { question: 'x' }, { onToken });
     expect(onToken).not.toHaveBeenCalled();
     expect(result.answer).toBe('I cannot help with that.');
   });
@@ -100,17 +118,19 @@ describe('streamAnswer', () => {
     mockFetch(
       streamResponse(sse(['token', { text: 'Hel' }], ['error', { message: 'LLM failed' }])),
     );
-    await expect(streamAnswer(BASE, { question: 'x' })).rejects.toThrow(new ApiError('LLM failed'));
+    await expect(streamAnswer(BACKEND, { question: 'x' })).rejects.toThrow(
+      new ApiError('LLM failed'),
+    );
   });
 
   it('rejects when the stream ends without done', async () => {
     mockFetch(streamResponse(sse(['token', { text: 'Hel' }])));
-    await expect(streamAnswer(BASE, { question: 'x' })).rejects.toThrow(/stopped before/);
+    await expect(streamAnswer(BACKEND, { question: 'x' })).rejects.toThrow(/stopped before/);
   });
 
   it('accepts a plain JSON answer (a backend without streaming)', async () => {
     mockFetch(jsonResponse(DONE));
-    expect(await streamAnswer(BASE, { question: 'x' })).toEqual(DONE);
+    expect(await streamAnswer(BACKEND, { question: 'x' })).toEqual(DONE);
   });
 
   it('rejects with the detail of an error response', async () => {
@@ -124,7 +144,7 @@ describe('streamAnswer', () => {
         422,
       ),
     );
-    const error = await streamAnswer(BASE, { question: 'x' }).catch((e: unknown) => e);
+    const error = await streamAnswer(BACKEND, { question: 'x' }).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({
       status: 422,
@@ -134,14 +154,14 @@ describe('streamAnswer', () => {
 
   it('rejects with BackendUnreachableError when the network fails', async () => {
     mockFetch({ throws: new TypeError('Failed to fetch') });
-    const error = await streamAnswer(BASE, { question: 'x' }).catch((e: unknown) => e);
+    const error = await streamAnswer(BACKEND, { question: 'x' }).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(BackendUnreachableError);
     expect((error as Error).message).toBe(UNREACHABLE_MESSAGE);
   });
 
   it('rejects with an AbortError when stopped', async () => {
     mockFetch({ throws: new DOMException('The operation was aborted.', 'AbortError') });
-    const error = await streamAnswer(BASE, { question: 'x' }).catch((e: unknown) => e);
+    const error = await streamAnswer(BACKEND, { question: 'x' }).catch((e: unknown) => e);
     expect(isAbortError(error)).toBe(true);
   });
 });
@@ -156,10 +176,11 @@ describe('sendFeedback', () => {
     };
     const fetchMock = mockFetch(jsonResponse(saved));
     expect(
-      await sendFeedback(BASE, { request_id: 42, rating: 'down', comment: 'Wrong link' }),
+      await sendFeedback(BACKEND, { request_id: 42, rating: 'down', comment: 'Wrong link' }),
     ).toEqual(saved);
     expect(fetchMock.mock.calls[0]![0]).toBe('https://assistant.example.org/api/support/feedback');
     const init = fetchMock.mock.calls[0]![1] as RequestInit;
+    expect(init.headers).toMatchObject({ Authorization: 'Bearer team-key' });
     expect(JSON.parse(init.body as string)).toEqual({
       request_id: 42,
       rating: 'down',
@@ -169,7 +190,7 @@ describe('sendFeedback', () => {
 
   it('rejects with the 404 detail for an unknown request', async () => {
     mockFetch(jsonResponse({ detail: 'No request with request_id 7.' }, 404));
-    await expect(sendFeedback(BASE, { request_id: 7, rating: 'up' })).rejects.toMatchObject({
+    await expect(sendFeedback(BACKEND, { request_id: 7, rating: 'up' })).rejects.toMatchObject({
       status: 404,
       message: 'No request with request_id 7.',
     });
@@ -181,5 +202,30 @@ describe('checkHealth', () => {
     const fetchMock = mockFetch(jsonResponse({ status: 'ok' }));
     await checkHealth(BASE);
     expect(fetchMock.mock.calls[0]![0]).toBe('https://assistant.example.org/health');
+  });
+});
+
+describe('checkApiKey', () => {
+  it('resolves when the backend takes the key (204)', async () => {
+    const fetchMock = mockFetch(new Response(null, { status: 204 }));
+    await checkApiKey(BACKEND);
+    expect(fetchMock.mock.calls[0]![0]).toBe(
+      'https://assistant.example.org/api/support/auth-check',
+    );
+    const init = fetchMock.mock.calls[0]![1] as RequestInit;
+    expect(init.headers).toMatchObject({ Authorization: 'Bearer team-key' });
+  });
+
+  it('rejects with status 401 when the key is wrong', async () => {
+    mockFetch(jsonResponse({ detail: 'Missing or wrong API key' }, 401));
+    await expect(checkApiKey(BACKEND)).rejects.toMatchObject({
+      status: 401,
+      message: API_KEY_MESSAGE,
+    });
+  });
+
+  it('rejects with status 404 when the backend has no auth-check', async () => {
+    mockFetch(jsonResponse({ detail: 'Not Found' }, 404));
+    await expect(checkApiKey(BACKEND)).rejects.toMatchObject({ status: 404 });
   });
 });

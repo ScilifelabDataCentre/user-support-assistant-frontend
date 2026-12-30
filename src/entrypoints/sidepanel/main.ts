@@ -24,7 +24,13 @@ import { MAX_QUESTION_LENGTH } from '@/lib/constants';
 import type { EdgeEmail } from '@/lib/messages';
 import { decideEmailUpdate } from '@/lib/question-box';
 import { renderMarkdown } from '@/lib/render';
-import { backendUrlSetting, missingOrigins, requestOrigins, requiredOrigins } from '@/lib/settings';
+import {
+  backendUrlSetting,
+  missingOrigins,
+  requestOrigins,
+  requiredOrigins,
+  savedBackend,
+} from '@/lib/settings';
 
 import { EdgeTab, type TabState } from './edge-tab';
 
@@ -236,7 +242,7 @@ async function send(): Promise<void> {
   let draft = '';
   try {
     answer = await streamAnswer(
-      await backendUrlSetting.getValue(),
+      await savedBackend(),
       { question, ticket_id: source?.ticketId ?? null, email_id: source?.emailId ?? null },
       {
         signal: answerRequest.signal,
@@ -310,7 +316,7 @@ async function postFeedback(
 ): Promise<string | null> {
   const next = { rating: state.savedRating, comment: state.savedComment, ...change };
   try {
-    await sendFeedback(await backendUrlSetting.getValue(), {
+    await sendFeedback(await savedBackend(), {
       request_id: requestId,
       rating: next.rating,
       comment: next.comment || null,

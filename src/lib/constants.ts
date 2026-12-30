@@ -20,6 +20,10 @@ export const BACKEND_ORIGINS = [DEFAULT_BACKEND_URL, LOCAL_BACKEND_URL, 'http://
  */
 export const MAX_QUESTION_LENGTH = 15_000;
 
+/** Shown when the backend answers 401: the API key is missing or wrong. */
+export const API_KEY_MESSAGE =
+  'The API key is missing or wrong. Enter it in Settings (top right), then try again.';
+
 /** Shown when the backend cannot be reached at all. */
 export const UNREACHABLE_MESSAGE =
   'Cannot reach the assistant. Are you on the UU/SciLifeLab network or VPN?';

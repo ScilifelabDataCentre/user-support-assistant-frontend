@@ -11,6 +11,17 @@ form {
   margin-top: 16px;
 }
 
+/* The key box takes the row, beside the Show button. */
+#api-key {
+  flex: 1;
+  width: auto;
+}
+
+/* Wide enough for "Show" and "Hide", so the box does not change width. */
+#show-key {
+  min-width: 64px;
+}
+
 #url-message,
 #test-result {
   font-size: 13px;

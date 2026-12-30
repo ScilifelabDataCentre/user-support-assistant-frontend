@@ -1,19 +1,31 @@
 /**
  * Client of the User Support Assistant backend: every backend call goes through
- * this module (so an Authorization header and 401 handling can be added here later).
+ * this module.
  *
- *   POST /api/support/answer    the suggested answer to an email, streamed (SSE)
- *   POST /api/support/feedback  a like (up) or dislike (down) for one answer
- *   GET  /health                is the backend reachable?
+ *   POST /api/support/answer      the suggested answer to an email, streamed (SSE)
+ *   POST /api/support/feedback    a like (up) or dislike (down) for one answer
+ *   GET  /api/support/auth-check  is the API key right? (204, or 401)
+ *   GET  /health                  is the backend reachable? (needs no API key)
+ *
+ * The /api/support calls send the API key (set on the options page) in the header
+ * "Authorization: Bearer <key>"; the backend answers 401 if it is missing or wrong.
  *
  * The contract is in Confluence 0400 (API Doc). Calls are made from extension
  * pages (side panel, options) whose host permissions cover the backend, so the
  * backend needs no CORS setup.
  */
-import { UNREACHABLE_MESSAGE } from '../constants';
+import { API_KEY_MESSAGE, UNREACHABLE_MESSAGE } from '../constants';
 import { readSse } from './sse';
 
 // ---------------------------- Contract types ---------------------------------
+
+/** Where the /api/support calls go, and the API key they send. */
+export interface Backend {
+  /** The backend URL, e.g. https://host (a trailing slash is allowed). */
+  url: string;
+  /** The API key (SERVICE_API_KEY of the backend); empty if none is set. */
+  apiKey: string;
+}
 
 export interface AnswerRequest {
   /** The email text, possibly edited by staff. */
@@ -100,9 +112,10 @@ function url(baseUrl: string, path: string): string {
   return baseUrl.replace(/\/+$/, '') + path;
 }
 
-/** Headers of every request (the place to add Authorization later). */
-function headers(extra: Record<string, string> = {}): Record<string, string> {
-  return { ...extra };
+/** Headers of an /api/support request: the API key, if one is set, and `extra`. */
+function headers(apiKey: string, extra: Record<string, string> = {}): Record<string, string> {
+  if (!apiKey) return { ...extra };
+  return { ...extra, Authorization: `Bearer ${apiKey}` };
 }
 
 /** fetch, with a network failure turned into BackendUnreachableError. */
@@ -115,8 +128,10 @@ async function send(input: string, init: RequestInit): Promise<Response> {
   }
 }
 
-/** The message of an error response: FastAPI's {"detail": ...} if there is one. */
+/** The message of an error response: FastAPI's {"detail": ...} if there is one.
+ * 401 (API key missing or wrong) says where to set the key instead. */
 async function errorMessage(response: Response): Promise<string> {
+  if (response.status === 401) return API_KEY_MESSAGE;
   const fallback = `The assistant answered with an error (HTTP ${response.status}).`;
   try {
     const body = (await response.json()) as { detail?: unknown };
@@ -163,13 +178,16 @@ export interface StreamAnswerOptions {
  * was added) is also accepted: its body is the final answer.
  */
 export async function streamAnswer(
-  baseUrl: string,
+  backend: Backend,
   request: AnswerRequest,
   options: StreamAnswerOptions = {},
 ): Promise<AnswerResponse> {
-  const response = await send(url(baseUrl, '/api/support/answer'), {
+  const response = await send(url(backend.url, '/api/support/answer'), {
     method: 'POST',
-    headers: headers({ 'Content-Type': 'application/json', Accept: 'text/event-stream' }),
+    headers: headers(backend.apiKey, {
+      'Content-Type': 'application/json',
+      Accept: 'text/event-stream',
+    }),
     body: JSON.stringify(request),
     signal: options.signal,
   });
@@ -202,20 +220,32 @@ export async function streamAnswer(
 
 /** POST /api/support/feedback. A new rating or comment for the same request overwrites the earlier one. */
 export async function sendFeedback(
-  baseUrl: string,
+  backend: Backend,
   feedback: FeedbackRequest,
 ): Promise<FeedbackResponse> {
-  const response = await send(url(baseUrl, '/api/support/feedback'), {
+  const response = await send(url(backend.url, '/api/support/feedback'), {
     method: 'POST',
-    headers: headers({ 'Content-Type': 'application/json' }),
+    headers: headers(backend.apiKey, { 'Content-Type': 'application/json' }),
     body: JSON.stringify(feedback),
   });
   if (!response.ok) throw new ApiError(await errorMessage(response), response.status);
   return parseJson<FeedbackResponse>(await response.text(), 'feedback reply');
 }
 
-/** GET /health: resolves if the backend is reachable and healthy. */
+/** GET /health: resolves if the backend is reachable and healthy. Sends no API key. */
 export async function checkHealth(baseUrl: string): Promise<void> {
-  const response = await send(url(baseUrl, '/health'), { headers: headers() });
+  const response = await send(url(baseUrl, '/health'), {});
+  if (!response.ok) throw new ApiError(await errorMessage(response), response.status);
+}
+
+/** GET /api/support/auth-check: resolves if the backend takes the API key; rejects
+ * with ApiError (status 401, API_KEY_MESSAGE) if the key is missing or wrong. */
+export async function checkApiKey(backend: Backend): Promise<void> {
+  const response = await send(url(backend.url, '/api/support/auth-check'), {
+    headers: headers(backend.apiKey),
+  });
+  if (response.status === 404) {
+    throw new ApiError('This backend cannot test the API key (it is too old).', 404);
+  }
   if (!response.ok) throw new ApiError(await errorMessage(response), response.status);
 }

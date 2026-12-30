@@ -1,12 +1,17 @@
 /**
- * Options page: the URL of the assistant backend (stored in storage.local).
+ * Options page: the URL of the assistant backend and its API key (stored in
+ * storage.local). Save saves both.
  *
  * Saving a backend outside the manifest's host permissions asks the user for
  * access to it (the browser shows a prompt), so calls to it need no CORS setup.
+ *
+ * Test connection tests the URL and the key in the boxes: GET /health (is the
+ * backend reachable?), then GET /api/support/auth-check (does it take the key?).
  */
-import { ApiError, checkHealth } from '@/lib/api/client';
+import { ApiError, checkApiKey, checkHealth } from '@/lib/api/client';
 import { DEFAULT_BACKEND_URL, LOCAL_BACKEND_URL } from '@/lib/constants';
 import {
+  apiKeySetting,
   backendUrlSetting,
   missingOrigins,
   normaliseBackendUrl,
@@ -22,12 +27,15 @@ function element<T extends HTMLElement>(id: string): T {
 
 const form = element<HTMLFormElement>('settings');
 const input = element<HTMLInputElement>('backend-url');
+const keyInput = element<HTMLInputElement>('api-key');
+const showKeyButton = element<HTMLButtonElement>('show-key');
 const saveButton = element<HTMLButtonElement>('save');
 const urlMessage = element('url-message');
 const testResult = element('test-result');
 
-/** The URL the extension uses now, and whether the browser lets it access that URL. */
+/** The URL and key the extension uses now, and whether the browser lets it access that URL. */
 let savedUrl = '';
+let savedKey = '';
 let hasAccess = true;
 
 /** The URL in the box, normalised; null if it is not valid. */
@@ -39,13 +47,18 @@ function enteredUrl(): string | null {
   }
 }
 
+/** The key in the box, without the spaces a copy from a password manager may add. */
+function enteredKey(): string {
+  return keyInput.value.trim();
+}
+
 /**
- * Show whether the URL in the box is saved: on the line under the box, and on the
- * Save button, which turns into "✓ Saved" until the URL changes. The line is always
- * there, so nothing on the page moves.
+ * Show whether the URL and key in the boxes are saved: on the line under the boxes,
+ * and on the Save button, which turns into "✓ Saved" until one of them changes. The
+ * line is always there, so nothing on the page moves.
  */
 function renderSaveState(): void {
-  const saved = enteredUrl() === savedUrl;
+  const saved = enteredUrl() === savedUrl && enteredKey() === savedKey;
   if (saved && !hasAccess) {
     showUrlMessage(
       'problem',
@@ -93,11 +106,15 @@ function readInput(): string | null {
 async function save(): Promise<void> {
   const url = readInput();
   if (!url) return;
+  const key = enteredKey();
   // Ask first, still inside the click (Firefox needs that); granted origins are kept.
   hasAccess = await requestOrigins([originPattern(url)]);
   await backendUrlSetting.setValue(url);
+  await apiKeySetting.setValue(key);
   savedUrl = url;
+  savedKey = key;
   input.value = url;
+  keyInput.value = key;
   // "Save this URL first" is done.
   if (testResult.classList.contains('warning')) showTestResult('');
   renderSaveState();
@@ -110,18 +127,41 @@ async function test(): Promise<void> {
     showTestResult('Save this URL first, to allow the extension to access it.', 'warning');
     return;
   }
-  const tested = input.value;
+  const testedUrl = input.value;
+  const testedKey = keyInput.value;
   showTestResult('Testing…');
-  let message = `The assistant at ${url} is reachable.`;
-  let kind: TestKind = 'success';
+  const [message, kind] = await testBackend(url, enteredKey());
+  // The result says nothing about a URL or key entered while waiting for it.
+  if (input.value === testedUrl && keyInput.value === testedKey) showTestResult(message, kind);
+}
+
+/** Is the backend at `url` reachable, and does it take `apiKey`? The message and kind to show. */
+async function testBackend(url: string, apiKey: string): Promise<[string, TestKind]> {
   try {
     await checkHealth(url);
   } catch (error) {
-    message = error instanceof ApiError ? error.message : 'The test failed.';
-    kind = 'error';
+    return [error instanceof ApiError ? error.message : 'The test failed.', 'error'];
   }
-  // The result says nothing about a URL entered while waiting for it.
-  if (input.value === tested) showTestResult(message, kind);
+  if (!apiKey) {
+    return [`The assistant at ${url} is reachable, but no API key is entered.`, 'warning'];
+  }
+  try {
+    await checkApiKey({ url, apiKey });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      return [`The assistant at ${url} is reachable, but the API key is wrong.`, 'error'];
+    }
+    return [error instanceof ApiError ? error.message : 'The test failed.', 'error'];
+  }
+  return [`The assistant at ${url} is reachable, and the API key is right.`, 'success'];
+}
+
+/** Show the key as text, or hide it again. */
+function toggleKey(): void {
+  const show = keyInput.type === 'password';
+  keyInput.type = show ? 'text' : 'password';
+  showKeyButton.textContent = show ? 'Hide' : 'Show';
+  showKeyButton.setAttribute('aria-pressed', String(show));
 }
 
 /** Put `url` in the box; it is used once the user saves it. */
@@ -140,14 +180,22 @@ input.addEventListener('input', () => {
   showTestResult('');
   renderSaveState();
 });
+keyInput.addEventListener('input', () => {
+  // The last result no longer holds for the key in the box.
+  showTestResult('');
+  renderSaveState();
+});
+showKeyButton.addEventListener('click', toggleKey);
 element('test').addEventListener('click', () => void test());
 element('use-default').addEventListener('click', () => fillIn(DEFAULT_BACKEND_URL));
 element('use-local').addEventListener('click', () => fillIn(LOCAL_BACKEND_URL));
 
 async function load(): Promise<void> {
   savedUrl = await backendUrlSetting.getValue();
+  savedKey = await apiKeySetting.getValue();
   hasAccess = (await missingOrigins([originPattern(savedUrl)])).length === 0;
   input.value = savedUrl;
+  keyInput.value = savedKey;
   renderSaveState();
 }
 

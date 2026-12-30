@@ -1,7 +1,8 @@
 /**
  * Settings (storage.local) and the host permissions they need.
  *
- * The backend URL is set on the options page. Firefox lets users withhold host
+ * The backend URL and its API key are set on the options page. The key is kept in
+ * storage.local, not storage.sync, so it stays on this computer. Firefox lets users withhold host
  * permissions, and a backend outside the manifest's list needs one granted at
  * runtime: `missingOrigins` says which are missing, and `requestOrigins` asks for
  * them (it must be called from a click).
@@ -9,11 +10,22 @@
 import { browser } from 'wxt/browser';
 import { storage } from 'wxt/utils/storage';
 
+import type { Backend } from './api/client';
 import { DEFAULT_BACKEND_URL, EDGE_MATCH } from './constants';
 
 export const backendUrlSetting = storage.defineItem<string>('local:backendUrl', {
   fallback: DEFAULT_BACKEND_URL,
 });
+
+/** The API key the /api/support calls send (SERVICE_API_KEY of the backend). */
+export const apiKeySetting = storage.defineItem<string>('local:apiKey', {
+  fallback: '',
+});
+
+/** The saved backend URL and API key, for the client's calls. */
+export async function savedBackend(): Promise<Backend> {
+  return { url: await backendUrlSetting.getValue(), apiKey: await apiKeySetting.getValue() };
+}
 
 /** The backend URL as stored: http(s), no trailing slash. Throws if `input` is not one. */
 export function normaliseBackendUrl(input: string): string {
